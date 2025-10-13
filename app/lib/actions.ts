@@ -131,6 +131,24 @@ export async function deleteInvoice(id: string) {
   revalidatePath("/dashboard/invoices");
 }
 
+export async function deleteCustomer(id: string) {
+  try {
+    await sql`
+  DELETE FROM customers WHERE NOT EXIST(
+    SELECT 1
+    FROM invoices i 
+    WHERE i.customer_id=${id}
+`;
+  } catch (error) {
+    console.error(error);
+    return {
+      message: "Database Error: Failed to Delete Customer",
+    };
+  }
+
+  revalidatePath("/dashboard/customers");
+}
+
 export async function authenticate(
   prevState: string | undefined,
   formData: FormData,
