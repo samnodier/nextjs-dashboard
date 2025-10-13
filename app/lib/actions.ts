@@ -23,16 +23,39 @@ const FormSchema = z.object({
   date: z.string(),
 });
 
+const CustomerSchema = z.object({
+  id: z.string(),
+  name: z.string({
+    invalid_type_error: "Please input customer name.",
+  }),
+  email: z.string().email(),
+  image: z.string({
+    invalid_type_error: "Please add a valid image.",
+  }),
+});
+
 // Use Zod to update the expected types
 const UpdateInvoice = FormSchema.omit({ id: true, date: true });
 
 const CreateInvoice = FormSchema.omit({ id: true, date: true });
+
+const CreateCustomer = CustomerSchema.omit({ id: true });
+const UpdateCustomer = CustomerSchema.omit({ id: true });
 
 export type State = {
   errors?: {
     customerId?: string[];
     amount?: string[];
     status?: string[];
+  };
+  message?: string | null;
+};
+
+export type CustomerState = {
+  errors?: {
+    name?: string[];
+    email?: string[];
+    image?: string[];
   };
   message?: string | null;
 };
@@ -129,6 +152,88 @@ export async function deleteInvoice(id: string) {
   }
 
   revalidatePath("/dashboard/invoices");
+}
+
+export async function createCustomer(
+  prevState: CustomerState,
+  formData: FormData,
+) {
+  // Validate form using Zod
+  const validatedFields = CreateCustomer.safeParse({
+    name: formData.get("name"),
+    email: formData.get("email"),
+    image: formData.get("image"),
+  });
+
+  console.log(formData.get("image"));
+
+  // If form validation fails return errors early. Otherwise, continue
+  if (!validatedFields.success) {
+    return {
+      errors: validatedFields.error.flatten().fieldErrors,
+      message: "Missing Fields. Failed to Create Customer",
+    };
+  }
+
+  // Prepare data for insertion into the database
+  const { name, email, image } = validatedFields.data;
+
+  try {
+    await sql`
+    INSERT into customer (name, email, image_url)
+    VALUES (${name}, ${email}, ${image})
+  `;
+  } catch (error) {
+    console.error(error);
+    return {
+      message: "Database Error: Failed to Create Customer.",
+    };
+  }
+
+  // Revalidate the catch for the customer page and redirect the user
+  revalidatePath("/dashboard/customers");
+  redirect("/dashboard/customers");
+}
+
+export async function updateCustomer(
+  id: string,
+  prevState: CustomerState,
+  formData: FormData,
+) {
+  // Validate fields using Zod
+  const validatedFields = UpdateCustomer.safeParse({
+    name: formData.get("name"),
+    email: formData.get("email"),
+    image: formData.get("image_url"),
+  });
+
+  // If form validation fails return errors early. Otherwise, continue
+  if (!validatedFields.success) {
+    return {
+      errors: validatedFields.error.flatten().fieldErrors,
+      message: "Missing Fields. Failed to Update Customer",
+    };
+  }
+
+  // Prepare data for insertion into the database
+  const { name, email, image } = validatedFields.data;
+
+  try {
+    await sql`
+  UPDATE customer
+  SET name=${name}, email=${email}, image_url=${image}
+  WHERE id = ${id}
+  
+`;
+  } catch (error) {
+    console.error(error);
+    return {
+      message: "Database Error: Failed to Update Customer",
+    };
+  }
+
+  revalidatePath("/dashboard/customers");
+  redirect("/dashboard/customers");
 }
 
 export async function deleteCustomer(id: string) {

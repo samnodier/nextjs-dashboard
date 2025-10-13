@@ -15,7 +15,6 @@ export default async function CustomersTable({
   customers: FormattedCustomersTable[];
   currentPage: number;
 }) {
-  // const customers = await fetchFilteredCustomers();
   return (
     <div className="w-full">
       <h1 className={`${lusitana.className} mb-8 text-xl md:text-2xl`}>
@@ -121,7 +120,7 @@ export default async function CustomersTable({
                       <td className="whitespace-nowrap py-3 pl-6 pr-3">
                         <div className="flex justify-end gap-3">
                           <UpdateCustomer id={customer.id} />
-                          <DeleteInvoice id={customer.id} />
+                          <DeleteCustomer id={customer.id} />
                         </div>
                       </td>
                     </tr>
