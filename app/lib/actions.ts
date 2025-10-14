@@ -146,9 +146,7 @@ export async function deleteInvoice(id: string) {
   `;
   } catch (error) {
     console.error(error);
-    return {
-      message: "Database Error: Failed to Delete Invoice",
-    };
+    throw new Error("Database Error: Failed to Delete Customer.");
   }
 
   revalidatePath("/dashboard/invoices");
@@ -266,9 +264,7 @@ export async function deleteCustomer(id: string) {
 `;
   } catch (error) {
     console.error(error);
-    return {
-      message: "Database Error: Failed to Delete Customer",
-    };
+    throw new Error("Database Error: Failed to Delete Customer.");
   }
 
   revalidatePath("/dashboard/customers");
