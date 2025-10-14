@@ -36,7 +36,6 @@ const CustomerSchema = z.object({
 
 // Use Zod to update the expected types
 const UpdateInvoice = FormSchema.omit({ id: true, date: true });
-
 const CreateInvoice = FormSchema.omit({ id: true, date: true });
 
 const CreateCustomer = CustomerSchema.omit({ id: true });
@@ -58,6 +57,7 @@ export type CustomerState = {
     image?: string[];
   };
   message?: string | null;
+  fields?: Record<string, string | undefined>;
 };
 
 export async function createInvoice(prevState: State, formData: FormData) {
@@ -172,6 +172,11 @@ export async function createCustomer(
     return {
       errors: validatedFields.error.flatten().fieldErrors,
       message: "Missing Fields. Failed to Create Customer",
+      fields: {
+        name: formData.get("name") as string | "",
+        email: formData.get("email") as string | "",
+        image: formData.get("image") as string | "",
+      },
     };
   }
 
@@ -180,13 +185,18 @@ export async function createCustomer(
 
   try {
     await sql`
-    INSERT into customer (name, email, image_url)
+    INSERT into customers (name, email, image_url)
     VALUES (${name}, ${email}, ${image})
   `;
   } catch (error) {
     console.error(error);
     return {
       message: "Database Error: Failed to Create Customer.",
+      fields: {
+        name: formData.get("name") as string | "",
+        email: formData.get("email") as string | "",
+        image: formData.get("image") as string | "",
+      },
     };
   }
 
@@ -204,7 +214,7 @@ export async function updateCustomer(
   const validatedFields = UpdateCustomer.safeParse({
     name: formData.get("name"),
     email: formData.get("email"),
-    image: formData.get("image_url"),
+    image: formData.get("image"),
   });
 
   // If form validation fails return errors early. Otherwise, continue
@@ -212,6 +222,11 @@ export async function updateCustomer(
     return {
       errors: validatedFields.error.flatten().fieldErrors,
       message: "Missing Fields. Failed to Update Customer",
+      fields: {
+        name: formData.get("name") as string | "",
+        email: formData.get("email") as string | "",
+        image: formData.get("image") as string | "",
+      },
     };
   }
 
@@ -220,7 +235,7 @@ export async function updateCustomer(
 
   try {
     await sql`
-  UPDATE customer
+  UPDATE customers
   SET name=${name}, email=${email}, image_url=${image}
   WHERE id = ${id}
   
@@ -229,6 +244,11 @@ export async function updateCustomer(
     console.error(error);
     return {
       message: "Database Error: Failed to Update Customer",
+      fields: {
+        name: formData.get("name") as string | "",
+        email: formData.get("email") as string | "",
+        image: formData.get("image") as string | "",
+      },
     };
   }
 
